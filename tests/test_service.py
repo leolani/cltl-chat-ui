@@ -180,6 +180,19 @@ class ConfigTest(unittest.TestCase):
 
                 self.assertIsNone(harness.client.get("/config").get_json()["stop_phrase"])
 
+    def test_it_reports_the_download_url(self):
+        harness = self.start(download_url="/emissor/")
+
+        self.assertEqual("/emissor/", harness.client.get("/config").get_json()["download_url"])
+
+    def test_no_download_url_is_reported_as_null(self):
+        """The page leaves the button out rather than linking to nothing."""
+        for download_url in (None, "", "  "):
+            with self.subTest(download_url=download_url):
+                harness = self.start(download_url=download_url)
+
+                self.assertIsNone(harness.client.get("/config").get_json()["download_url"])
+
     def test_it_reports_whether_display_is_enabled(self):
         self.assertTrue(self.start(display_topic="t").client.get("/config").get_json()["display_enabled"])
         self.assertFalse(self.start().client.get("/config").get_json()["display_enabled"])

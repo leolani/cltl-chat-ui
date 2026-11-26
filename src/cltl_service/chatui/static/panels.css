@@ -18,9 +18,32 @@
     min-width: 0;
 }
 
+#scenario-controls {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+}
+
 #stop-scenario {
     display: block;
-    margin: 8px 0 0 auto;
+}
+
+#download-scenario {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid #767676;
+    border-radius: 3px;
+    background: #efefef;
+    color: #000;
+    font: 13.333px Arial, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#download-scenario[hidden] {
+    display: none;
 }
 
 #stop-scenario[hidden] {

@@ -51,6 +51,7 @@ class ChatUiService:
         image_storage_url = cls._image_storage_url(config, config_manager)
         monitoring_url = config.get("monitoring_url") if "monitoring_url" in config else None
         stop_phrase = config.get("stop_phrase") if "stop_phrase" in config else None
+        download_url = config.get("download_url") if "download_url" in config else None
         status_history = (config.get_int("status_history") if "status_history" in config
                           and config.get("status_history") else DEFAULT_STATUS_HISTORY)
         display_history = (config.get_int("display_history") if "display_history" in config
@@ -71,7 +72,7 @@ class ChatUiService:
                    timeout, chats, event_bus, resource_manager,
                    image_store=image_store, image_topic=image_topic, image_types=image_types,
                    image_storage_url=image_storage_url, image_upload_timeout=image_upload_timeout,
-                   monitoring_url=monitoring_url, stop_phrase=stop_phrase,
+                   monitoring_url=monitoring_url, stop_phrase=stop_phrase, download_url=download_url,
                    status_topic=status_topic, status_history=status_history,
                    display_topic=display_topic, display_history=display_history,
                    display_allowed_hosts=display_allowed_hosts)
@@ -106,7 +107,7 @@ class ChatUiService:
                  image_types: Iterable[str] = DEFAULT_IMAGE_TYPES,
                  image_storage_url: str = None,
                  image_upload_timeout: int = DEFAULT_UPLOAD_TIMEOUT,
-                 monitoring_url: str = None, stop_phrase: str = None,
+                 monitoring_url: str = None, stop_phrase: str = None, download_url: str = None,
                  status_topic: str = None, status_history: int = DEFAULT_STATUS_HISTORY,
                  display_topic: str = None, display_history: int = DEFAULT_DISPLAY_HISTORY,
                  display_allowed_hosts: Iterable[str] = ()):
@@ -131,6 +132,13 @@ class ChatUiService:
         # deployment's `[cltl.keyword] keywords`; nothing here checks that.
         # Empty means the deployment has no such button.
         self._stop_phrase = (stop_phrase or "").strip() or None
+
+        # Where the browser reaches cltl-emissor-data, whose
+        # `scenarios/<id>/download` serves a scenario as a zip. Not the image
+        # storage URL: that is the backend's storage service, and is read by the
+        # server. Like `monitoring_url` this is only handed to the page, and
+        # empty means the deployment has no download button.
+        self._download_url = (download_url or "").strip() or None
 
         # Where modules report what they are doing. Empty means the deployment
         # has no status bar. Only events of the active scenario are kept, and
@@ -460,6 +468,7 @@ class ChatUiService:
             return jsonify({"image_upload": bool(self._image_store),
                             "monitoring_url": self._monitoring_url or None,
                             "stop_phrase": self._stop_phrase,
+                            "download_url": self._download_url,
                             "status_enabled": bool(self._status_topic),
                             "display_enabled": bool(self._display_topic)}), 200
 

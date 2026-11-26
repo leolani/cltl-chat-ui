@@ -14,6 +14,10 @@
  * After a press the button turns red and reloads the page on the next press: the
  * UI is not usable for a new conversation until it is reloaded, but doing that
  * automatically would take the finished conversation away from the reader.
+ *
+ * If the deployment configures `download_url`, a link beside it then downloads
+ * the stopped scenario's data from cltl-emissor-data. The chat UI forgets the
+ * scenario id the moment it stops, so the page remembers the last one it saw.
  */
 (function () {
     "use strict";
@@ -28,6 +32,11 @@
     var TOOLTIP_RELOAD = "Reload to switch to a new chat";
 
     var button = null;
+    var downloadLink = null;
+    var downloadUrl = null;
+    // The last scenario the poll saw. /chat/scenario reports null once the
+    // scenario has stopped, which is exactly when the link is needed.
+    var lastScenarioId = null;
     var phrase = null;
     // Once the stop phrase has been sent the button becomes a reload button and
     // stays one. The page is never reloaded for the user: they may still want
@@ -36,12 +45,14 @@
 
     document.addEventListener("DOMContentLoaded", function () {
         button = document.getElementById("stop-scenario");
+        downloadLink = document.getElementById("download-scenario");
         if (!button) {
             return;
         }
 
         get("/config").then(function (config) {
             phrase = config.stop_phrase || null;
+            downloadUrl = config.download_url || null;
             if (!phrase) {
                 return;
             }
@@ -81,10 +92,24 @@
         button.title = TOOLTIP_RELOAD;
         button.classList.add("cltl-stopped");
         button.disabled = false;
+        showDownload();
+    }
+
+    function showDownload() {
+        if (!downloadLink || !downloadUrl || !lastScenarioId) {
+            return;
+        }
+
+        var base = downloadUrl.replace(/\/?$/, "/");
+        downloadLink.href = base + "scenarios/" + encodeURIComponent(lastScenarioId) + "/download";
+        downloadLink.hidden = false;
     }
 
     function pollScenario() {
         get("/chat/scenario").then(function (data) {
+            if (data.scenario_id && !stopped) {
+                lastScenarioId = data.scenario_id;
+            }
             // A stopped page is waiting for a reload whatever the scenario does.
             button.disabled = stopped ? false : !data.scenario_id;
         }, function (error) {
