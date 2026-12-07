@@ -38,15 +38,35 @@ document.addEventListener("DOMContentLoaded", function () {
                 : response.text().then(text => Promise.reject({status: response.status, body: text})));
     };
 
+    // crypto.randomUUID needs a secure context; the page is often served over plain http.
+    let newUtteranceId = function () {
+        if (window.crypto && crypto.randomUUID) {
+            return crypto.randomUUID();
+        }
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            let r = Math.floor(Math.random() * 16);
+            return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+        });
+    };
+
     let chatWindow = new Bubbles(
         document.getElementById("chat"),
         "chatWindow",
         {
             inputCallbackFn: function (chatObject) {
                 turn += 1;
-                post("/chat/" + chatId, chatObject.input)
-                    .then(utteranceId => utteranceIds.add(utteranceId),
-                          error => console.log("Could not post utterance:", error));
+                // The id is chosen here and registered before the request leaves:
+                // Bubbles has already drawn the typed text, and a poll can return
+                // the server's copy before the POST response does. Learning the id
+                // from the response would render the utterance a second time.
+                let utteranceId = newUtteranceId();
+                utteranceIds.add(utteranceId);
+                post("/chat/" + chatId + "?id=" + encodeURIComponent(utteranceId), chatObject.input)
+                    .then(() => {}, error => {
+                        // Not sent, so nothing will come back to suppress.
+                        utteranceIds.delete(utteranceId);
+                        console.log("Could not post utterance:", error);
+                    });
             },
             animationTime: animationTime
         }

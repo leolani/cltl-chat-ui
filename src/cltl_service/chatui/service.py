@@ -332,8 +332,11 @@ class ChatUiService:
 
         def post_utterances(chat_id: str):
             speaker = flask.request.args.get('speaker', default=None, type=str)
+            # The page may name the utterance itself, so that it can recognise it
+            # in a poll that overtakes this response.
+            utterance_id = flask.request.args.get('id', default=None, type=str) or None
             text = flask.request.get_data(as_text=True)
-            utterance = Utterance.for_chat(chat_id, speaker, timestamp_now(), text)
+            utterance = Utterance.for_chat(chat_id, speaker, timestamp_now(), text, id=utterance_id)
             self._chats.append(utterance)
             payload = self._create_payload(utterance)
             self._event_bus.publish(self._utterance_topic, Event.for_scenario_payload(self._scenario_id, payload))

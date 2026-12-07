@@ -57,6 +57,20 @@ class ChatUITest(unittest.TestCase):
         self.assertEqual("TextSignalEvent", event.payload.type)
         self.assertEqual("bla bla bla", event.payload.signal.text)
 
+    def test_posted_utterance_keeps_the_id_the_page_chose(self):
+        harness = self.start()
+        start_scenario(harness.event_bus)
+        harness.await_scenario()
+        listener = Listener(harness.event_bus, UTTERANCE_TOPIC)
+        chat_id = harness.chat_id()
+
+        response = harness.client.post(f"/chat/{chat_id}?id=chosen-by-page", data="bla bla bla")
+
+        self.assertEqual("chosen-by-page", response.get_data(as_text=True))
+        self.assertEqual("chosen-by-page", listener.await_event().payload.signal.id)
+        transcript = harness.client.get(f"/chat/{chat_id}?speaker=").get_json()
+        self.assertEqual(["chosen-by-page"], [u["id"] for u in transcript])
+
     def test_posted_utterance_is_in_the_transcript(self):
         harness = self.start()
         start_scenario(harness.event_bus)
