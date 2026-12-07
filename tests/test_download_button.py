@@ -9,19 +9,11 @@ Skipped, not failed, where Playwright or its Chromium is not installed: they
 check the page, and a machine that cannot render one has told us nothing about it.
 """
 import json
-import threading
 import unittest
 
-from werkzeug.serving import make_server
+from tests.browser_support import BrowserTest, expect
+from tests.support import start_scenario, stop_scenario
 
-from tests.support import ServiceHarness, start_scenario, stop_scenario
-
-try:
-    from playwright.sync_api import Error, expect, sync_playwright
-except ImportError:
-    sync_playwright = None
-
-TIMEOUT_MS = 10_000
 DOWNLOAD_URL = "/emissor/"
 
 
@@ -34,40 +26,10 @@ def polled(scenario_id):
     return matches
 
 
-@unittest.skipIf(sync_playwright is None, "playwright is not installed")
-class DownloadButtonTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.playwright = sync_playwright().start()
-        try:
-            cls.browser = cls.playwright.chromium.launch()
-        except Error as e:
-            cls.playwright.stop()
-            raise unittest.SkipTest(f"no browser to drive: {str(e).splitlines()[0]}")
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.browser.close()
-        cls.playwright.stop()
-
+class DownloadButtonTest(BrowserTest):
     def open_page(self, **kwargs):
         kwargs.setdefault("stop_phrase", "Bye")
-        harness = ServiceHarness(**kwargs)
-        self.addCleanup(harness.stop)
-        server = make_server("127.0.0.1", 0, harness.service.app, threaded=True)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        self.addCleanup(thread.join, 5)
-        self.addCleanup(server.shutdown)
-
-        scenario = start_scenario(harness.event_bus)
-        harness.await_scenario()
-
-        context = self.browser.new_context()
-        self.addCleanup(context.close)
-        context.set_default_timeout(TIMEOUT_MS)
-        page = context.new_page()
-        page.goto(f"http://127.0.0.1:{server.server_port}/static/chat.html")
+        page, harness, scenario = self.open_chat(**kwargs)
         # The button is enabled by the poll that has seen the scenario.
         if kwargs["stop_phrase"]:
             expect(page.locator("#stop-scenario")).to_be_enabled()

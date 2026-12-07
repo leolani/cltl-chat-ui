@@ -52,6 +52,12 @@
         </div>
       </div>
 
+      <!-- The drag handle between the two columns; splitter.js moves it. Left
+           out of the layout, by CSS, when the side panel is hidden or the
+           columns are stacked. -->
+      <div id="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+           aria-label="Resize the chat and the side panel" aria-valuemin="0" aria-valuemax="100"></div>
+
       <!-- The column beside the conversation. Which panels it offers depends on
            the deployment, so panels.js asks the service and hides the rest;
            nothing here assumes both exist. -->
@@ -125,6 +131,7 @@
     <script src="annotate.js"></script>
     <script src="panels.js"></script>
     <script src="stop.js"></script>
+    <script src="splitter.js"></script>
     <script src="status.js"></script>
     <script src="display.js"></script>
   </body>

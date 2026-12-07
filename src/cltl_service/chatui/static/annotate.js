@@ -29,6 +29,7 @@
             panel: document.getElementById("annotator"),
             file: document.getElementById("annotate-file"),
             image: document.getElementById("annotate-image"),
+            canvas: document.getElementById("annotate-canvas"),
             regions: document.getElementById("annotate-regions"),
             submit: document.getElementById("annotate-submit"),
             clear: document.getElementById("annotate-clear"),
@@ -48,6 +49,11 @@
         elements.submit.addEventListener("click", onSubmit);
         elements.clear.addEventListener("click", onClear);
         elements.image.addEventListener("load", onImageLoaded);
+        // The canvas changes size when the splitter moves, when the window does,
+        // and when a hidden tab is shown (it measures zero until then).
+        if (elements.canvas && typeof ResizeObserver !== "undefined") {
+            new ResizeObserver(fitImage).observe(elements.canvas);
+        }
 
         setEnabled(false);
     });
@@ -106,8 +112,33 @@
 
         show(elements.empty, false);
         show(image, true);
+        fitImage();
         createAnnotator();
         sendImage();
+    }
+
+    // Scales the image to the largest size the canvas allows, upwards as well as
+    // down, so that giving the panel more room (dragging the splitter) gives the
+    // picture more room. CSS alone cannot: `max-width` never enlarges, and
+    // `object-fit` would letterbox the pixels inside an element box that
+    // Annotorious's overlay still covers in full, putting every region off the
+    // picture. An explicit pixel size keeps the box and the pixels the same.
+    function fitImage() {
+        var image = elements.image;
+        var canvas = elements.canvas;
+        if (!image || !canvas || !image.naturalWidth || !image.naturalHeight
+            || image.style.display === "none") {
+            return;
+        }
+
+        var scale = Math.min(canvas.clientWidth / image.naturalWidth,
+                             canvas.clientHeight / image.naturalHeight);
+        if (!(scale > 0)) {
+            return;
+        }
+
+        image.style.width = Math.floor(image.naturalWidth * scale) + "px";
+        image.style.height = Math.floor(image.naturalHeight * scale) + "px";
     }
 
     function sendImage() {
