@@ -51,7 +51,8 @@ class DownloadButtonTest(unittest.TestCase):
         cls.playwright.stop()
 
     def open_page(self, **kwargs):
-        harness = ServiceHarness(stop_phrase="Bye", **kwargs)
+        kwargs.setdefault("stop_phrase", "Bye")
+        harness = ServiceHarness(**kwargs)
         self.addCleanup(harness.stop)
         server = make_server("127.0.0.1", 0, harness.service.app, threaded=True)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -68,7 +69,8 @@ class DownloadButtonTest(unittest.TestCase):
         page = context.new_page()
         page.goto(f"http://127.0.0.1:{server.server_port}/static/chat.html")
         # The button is enabled by the poll that has seen the scenario.
-        expect(page.locator("#stop-scenario")).to_be_enabled()
+        if kwargs["stop_phrase"]:
+            expect(page.locator("#stop-scenario")).to_be_enabled()
 
         return page, harness, scenario
 
@@ -101,6 +103,22 @@ class DownloadButtonTest(unittest.TestCase):
 
         expect(page.locator("#download-scenario")).to_have_attribute(
             "href", f"/emissor/scenarios/{first.id}/download")
+
+    def test_the_scenario_id_is_shown_and_stays_after_the_stop(self):
+        page, harness, scenario = self.open_page(download_url=DOWNLOAD_URL)
+
+        expect(page.locator("#scenario-id")).to_have_text(scenario.id)
+        page.locator("#stop-scenario").click()
+        stop_scenario(harness.event_bus, scenario)
+        harness.await_no_scenario()
+
+        expect(page.locator("#scenario-id")).to_have_text(scenario.id)
+
+    def test_the_scenario_id_is_shown_without_a_stop_phrase(self):
+        page, _, scenario = self.open_page(stop_phrase=None)
+
+        expect(page.locator("#scenario-id")).to_have_text(scenario.id)
+        expect(page.locator("#stop-scenario")).to_be_hidden()
 
     def test_there_is_no_link_without_a_download_url(self):
         page, harness, scenario = self.open_page()

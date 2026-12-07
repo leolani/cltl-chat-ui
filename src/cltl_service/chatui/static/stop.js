@@ -34,6 +34,8 @@
     var button = null;
     var downloadLink = null;
     var downloadUrl = null;
+    var idLabel = null;
+    var idText = null;
     // The scenario this page is for. /chat/scenario reports null once the
     // scenario has stopped, which is exactly when the link is needed.
     var scenarioId = null;
@@ -46,6 +48,8 @@
     document.addEventListener("DOMContentLoaded", function () {
         button = document.getElementById("stop-scenario");
         downloadLink = document.getElementById("download-scenario");
+        idLabel = document.getElementById("scenario-id-label");
+        idText = document.getElementById("scenario-id");
         if (!button) {
             return;
         }
@@ -53,12 +57,12 @@
         get("/config").then(function (config) {
             phrase = config.stop_phrase || null;
             downloadUrl = config.download_url || null;
-            if (!phrase) {
-                return;
+            if (phrase) {
+                button.hidden = false;
+                button.addEventListener("click", onClick);
             }
 
-            button.hidden = false;
-            button.addEventListener("click", onClick);
+            // The scenario id is shown whether or not there is a stop button.
             pollScenario();
         }, function (error) {
             console.log("Could not read the chat UI configuration:", error);
@@ -95,6 +99,15 @@
         showDownload();
     }
 
+    function showScenarioId() {
+        if (!idLabel || !idText) {
+            return;
+        }
+
+        idText.textContent = scenarioId;
+        idLabel.hidden = false;
+    }
+
     function showDownload() {
         if (!downloadLink || !downloadUrl || !scenarioId) {
             return;
@@ -113,9 +126,12 @@
             // latest id would send the download to a scenario started later.
             if (data.scenario_id && !scenarioId) {
                 scenarioId = data.scenario_id;
+                showScenarioId();
             }
             // A stopped page is waiting for a reload whatever the scenario does.
-            button.disabled = stopped ? false : !data.scenario_id;
+            if (phrase) {
+                button.disabled = stopped ? false : !data.scenario_id;
+            }
         }, function (error) {
             console.log("Could not read the current scenario:", error);
         }).then(reschedule, reschedule);
