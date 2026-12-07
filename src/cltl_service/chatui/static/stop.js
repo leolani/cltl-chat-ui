@@ -17,7 +17,7 @@
  *
  * If the deployment configures `download_url`, a link beside it then downloads
  * the stopped scenario's data from cltl-emissor-data. The chat UI forgets the
- * scenario id the moment it stops, so the page remembers the last one it saw.
+ * scenario id the moment it stops, so the page remembers the first one it saw.
  */
 (function () {
     "use strict";
@@ -34,9 +34,9 @@
     var button = null;
     var downloadLink = null;
     var downloadUrl = null;
-    // The last scenario the poll saw. /chat/scenario reports null once the
+    // The scenario this page is for. /chat/scenario reports null once the
     // scenario has stopped, which is exactly when the link is needed.
-    var lastScenarioId = null;
+    var scenarioId = null;
     var phrase = null;
     // Once the stop phrase has been sent the button becomes a reload button and
     // stays one. The page is never reloaded for the user: they may still want
@@ -96,19 +96,23 @@
     }
 
     function showDownload() {
-        if (!downloadLink || !downloadUrl || !lastScenarioId) {
+        if (!downloadLink || !downloadUrl || !scenarioId) {
             return;
         }
 
         var base = downloadUrl.replace(/\/?$/, "/");
-        downloadLink.href = base + "scenarios/" + encodeURIComponent(lastScenarioId) + "/download";
+        downloadLink.href = base + "scenarios/" + encodeURIComponent(scenarioId) + "/download";
         downloadLink.hidden = false;
     }
 
     function pollScenario() {
         get("/chat/scenario").then(function (data) {
-            if (data.scenario_id && !stopped) {
-                lastScenarioId = data.scenario_id;
+            // The first scenario this page sees is the one it is for: the
+            // conversation is bound to it until the page is reloaded, whereas
+            // /chat/scenario follows whatever the server runs next. Keeping the
+            // latest id would send the download to a scenario started later.
+            if (data.scenario_id && !scenarioId) {
+                scenarioId = data.scenario_id;
             }
             // A stopped page is waiting for a reload whatever the scenario does.
             button.disabled = stopped ? false : !data.scenario_id;
